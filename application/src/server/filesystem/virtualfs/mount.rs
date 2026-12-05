@@ -237,7 +237,7 @@ impl VirtualReadableFilesystem for VirtualMountFilesystem {
 
         let inner_listing = match self
             .inner
-            .async_read_dir(path, None, 1, is_ignored.clone(), sort)
+            .async_read_dir(path, per_page, 1, is_ignored.clone(), sort)
             .await
         {
             Ok(l) => l.entries,

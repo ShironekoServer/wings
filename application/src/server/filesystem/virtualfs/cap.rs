@@ -451,10 +451,17 @@ impl super::VirtualReadableFilesystem for VirtualCapFilesystem {
         };
         let work = Arc::clone(&self.server.filesystem.app_state.listing_work);
 
+        let per_page = per_page.unwrap_or(usize::MAX);
+        let start = page.saturating_sub(1).saturating_mul(per_page);
+        let end = start.saturating_add(per_page);
+
         let initial = work
             .run({
                 let this = self.clone();
                 let path = path.clone();
+
+                let mut index = 0;
+                let mut entries = Vec::with_capacity(per_page.min(1024));
 
                 move |listener| {
                     use crate::models::DirectorySortingMode::*;
@@ -478,10 +485,21 @@ impl super::VirtualReadableFilesystem for VirtualCapFilesystem {
                             None => continue,
                         }
 
+                        if index < start {
+                            index += 1;
+                            continue;
+                        }
+
                         if file_type.is_dir() {
                             directory_entries.push((name, entry));
                         } else {
                             other_entries.push((name, entry));
+                        }
+
+                        index += 1;
+
+                        if index >= end {
+                            break;
                         }
                     }
 
